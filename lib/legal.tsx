@@ -15,11 +15,11 @@ export const LEGAL = {
   responseDays: "[COMPLETAR: plazo de respuesta a solicitudes; las fuentes hablan de 20 días hábiles tras la reforma de 2025, verificar]",
   retFal: "[COMPLETAR: cuánto tiempo conserva fal.ai las imágenes; verificar en su política]",
   retOrders: "[COMPLETAR: años que conservas datos de pedidos y facturación, según tus obligaciones tributarias]",
+  retGenerations: "[COMPLETAR: días que conservas el historial de generaciones (estilo, fecha, enlace al retrato, huella de IP)]",
   retRequests: "[COMPLETAR: tiempo que conservas correos y solicitudes de soporte]",
   retLogs: "[COMPLETAR: días de registros técnicos de Vercel u otro hosting]",
   payments: "[COMPLETAR: procesador de pagos, si cobras]",
   carrier: "[COMPLETAR: empresa de envíos, si vendes productos físicos]",
-  database: "[COMPLETAR: Supabase u otro proveedor de base de datos o login, si lo usas]",
   breachNotice: "[COMPLETAR: cómo y en qué plazo avisas de una brecha de seguridad]",
   // terms
   commercialUse: "[COMPLETAR: define si el cliente puede usar el retrato con fines comerciales; antes verifica los términos de fal.ai y del modelo]",

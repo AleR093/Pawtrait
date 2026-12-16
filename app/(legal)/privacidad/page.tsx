@@ -25,6 +25,10 @@ export default function Privacidad() {
         <li><b>Fotos que subes</b> y <b>retratos generados.</b></li>
         <li><b>Datos de contacto y pedido</b>, solo si haces un pedido o nos escribes: nombre, correo, teléfono, dirección de entrega, estado del pedido.</li>
         <li><b>Datos técnicos:</b> tu dirección IP y datos del navegador, para seguridad y para limitar abusos.</li>
+        <li>
+          <b>Historial de generaciones:</b> cada vez que generas un retrato guardamos el estilo elegido, la fecha, si salió bien o falló,
+          el tipo y tamaño de tu foto, el enlace al retrato y una huella irreversible de tu dirección IP (no la IP en claro). No guardamos tu foto.
+        </li>
         <li><b>Preferencias en tu dispositivo:</b> tema claro u oscuro y tu decisión sobre cookies (ver <Link href="/cookies">Cookies</Link>).</li>
       </ul>
 
@@ -32,7 +36,7 @@ export default function Privacidad() {
       <ul>
         <li>Generar tu retrato y mostrártelo: es el servicio que nos pides.</li>
         <li>Gestionar pedidos, pagos, entregas y soporte.</li>
-        <li>Proteger el servicio: limitar el número de vistas previas por persona y detectar abusos.</li>
+        <li>Proteger el servicio: limitar el número de vistas previas por persona y por día, y detectar abusos. Para eso usamos el historial de generaciones.</li>
         <li>Medir visitas, solo si aceptas las cookies opcionales.</li>
       </ul>
       <p>No vendemos tus datos ni usamos tus fotos para publicidad.</p>
@@ -45,7 +49,7 @@ export default function Privacidad() {
       </ol>
       <ul>
         <li>
-          Nosotros no guardamos tu foto ni tu retrato en nuestros servidores.{" "}
+          Nosotros no guardamos tu foto ni la imagen del retrato en nuestros servidores. Del retrato solo guardamos el enlace en el historial de generaciones.{" "}
           <mark>[COMPLETAR: actualiza esta línea si empiezas a guardar imágenes, por ejemplo en Supabase Storage]</mark>
         </li>
         <li>
@@ -62,7 +66,10 @@ export default function Privacidad() {
       <ul>
         <li><b>fal.ai</b> (EE. UU.): procesamiento de imágenes con IA.</li>
         <li><b>Vercel</b> (EE. UU.): alojamiento del sitio.</li>
-        <li>{fill(L.database)}</li>
+        <li>
+          <b>Supabase:</b> base de datos donde guardamos el historial de generaciones y los contadores del límite de uso.{" "}
+          <mark>[COMPLETAR: región donde alojas el proyecto de Supabase, p. ej. EE. UU.]</mark>
+        </li>
         <li>{fill(L.payments)}</li>
         <li>{fill(L.carrier)}</li>
         <li>Autoridades, cuando la ley nos obligue.</li>
@@ -75,10 +82,14 @@ export default function Privacidad() {
       <h2>6. Cuánto tiempo los conservamos</h2>
       <ul>
         <li><b>Foto y retrato en nuestros servidores:</b> no se guardan.</li>
+        <li><b>Historial de generaciones (incluye la huella de tu IP):</b> {fill(L.retGenerations)}</li>
         <li><b>En fal.ai:</b> {fill(L.retFal)}</li>
         <li><b>Datos de pedido y facturación:</b> {fill(L.retOrders)}</li>
         <li><b>Correos y solicitudes:</b> {fill(L.retRequests)}</li>
-        <li><b>Tu IP:</b> la usamos en memoria para el límite de uso, hasta 1 hora. Registros técnicos del hosting: {fill(L.retLogs)}</li>
+        <li>
+          <b>Tu IP:</b> no la guardamos en claro. Solo una huella irreversible, que sirve para contar tus vistas previas por hora; esos contadores se eliminan pasados unos 2 días.
+          Registros técnicos del hosting: {fill(L.retLogs)}
+        </li>
       </ul>
 
       <h2>7. Tus derechos</h2>
