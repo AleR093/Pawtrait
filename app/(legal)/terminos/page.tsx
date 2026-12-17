@@ -49,7 +49,7 @@ export default function Terminos() {
 
       <h2>5. Entregas</h2>
       <ul>
-        <li><b>Vista previa:</b> gratis, en pantalla, normalmente en 10–30 segundos. No requiere registro.</li>
+        <li><b>Vista previa:</b> gratis, en pantalla, normalmente en 10–30 segundos. Requiere entrar con tu cuenta de Google. Tienes 3 generaciones y cada una se recupera 3 días después de usarla. La vista previa lleva una marca de agua que no aparece en el producto físico.</li>
         <li><b>Descarga digital:</b> {fill(L.digitalDelivery)}</li>
         <li><b>Productos físicos (lienzos, impresos):</b> {fill(L.physicalDelivery)}</li>
       </ul>

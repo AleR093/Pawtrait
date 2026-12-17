@@ -1,15 +1,25 @@
 "use client";
+import type { Session } from "@supabase/auth-js";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import OrderPanel from "@/components/OrderPanel";
+import Protected from "@/components/Protected";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
+import { auth, signInWithGoogle } from "@/lib/auth";
 import { STYLES } from "@/lib/styles";
 
 const FAQ = [
-  ["Is the preview really free?", "Yes. Upload a photo, pick a style, and get a preview in seconds. No signup."],
-  ["Which photo works best?", "A clear, well-lit photo where your pet's face is visible."],
-  ["How long does it take?", "Usually 10–30 seconds per preview."],
+  ["¿Cuántas vistas previas tengo?", "Tienes 3 generaciones. Cada una se recupera 3 días después de usarla. Si una falla, no se descuenta."],
+  ["¿Qué foto funciona mejor?", "Una foto clara y con buena luz donde se vea la cara de tu mascota."],
+  ["¿Cuánto tarda?", "Normalmente 10–30 segundos por generación."],
+  ["¿Cómo pido mi cuadro?", "Cuando te guste el resultado, elige un tamaño y se abre WhatsApp con tu pedido listo. El pago y la entrega los coordinamos por ahí."],
+  ["¿La marca de agua sale en el cuadro?", "No. Solo aparece en la vista previa."],
 ];
+
+type Credits = { left: number; total: number; resetAt: string | null };
+const when = (iso: string) => new Date(iso).toLocaleString("es-SV", { day: "numeric", month: "long", hour: "numeric", minute: "2-digit" });
+const token = async () => (await auth().getSession()).data.session?.access_token;
 
 // Types the browser can decode; shrink() re-encodes everything to JPEG, which is all the server accepts.
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
@@ -31,45 +41,72 @@ export default function Home() {
   const input = useRef<HTMLInputElement>(null);
   const [styleId, setStyleId] = useState(STYLES[0].id);
   const [before, setBefore] = useState<string>();
-  const [after, setAfter] = useState<string>();
+  const [after, setAfter] = useState<{ url: string; style: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [file, setFile] = useState<File>();
   const [drag, setDrag] = useState(false);
+  const [session, setSession] = useState<Session | null>(); // undefined while the stored session loads
+  const [credits, setCredits] = useState<Credits>();
   const style = STYLES.find((s) => s.id === styleId)!;
 
-  async function run(f: File, sid: string) {
+  useEffect(() => {
+    const { data } = auth().onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  async function loadCredits() {
+    const t = await token();
+    if (!t) return setCredits(undefined);
+    const res = await fetch("/api/generate", { headers: { authorization: `Bearer ${t}` } });
+    if (res.ok) setCredits(await res.json());
+  }
+  useEffect(() => { loadCredits(); }, [session?.user.id]);
+
+  async function generate() {
+    if (!file) return;
     setBusy(true); setError(undefined); setAfter(undefined);
     try {
+      const t = await token();
+      if (!t) throw new Error("Tu sesión venció. Vuelve a entrar.");
       const body = new FormData();
-      const small = await shrink(f);
-      if (small.size > MAX_UPLOAD) throw new Error("Photo too large (max 4 MB).");
+      const small = await shrink(file);
+      if (small.size > MAX_UPLOAD) throw new Error("La foto es muy grande (máx. 4 MB).");
       body.set("file", small, "pet.jpg");
-      body.set("style", sid);
-      const res = await fetch("/api/generate", { method: "POST", body });
+      body.set("style", styleId);
+      const res = await fetch("/api/generate", { method: "POST", body, headers: { authorization: `Bearer ${t}` } });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error);
-      setAfter(json.url);
+      setAfter({ url: json.url, style: style.name });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Something went wrong.");
+      setError(e instanceof Error ? e.message : "Algo salió mal.");
     } finally {
       setBusy(false);
+      loadCredits();
     }
   }
 
   function pick(f?: File) {
     if (!f) return;
-    if (!TYPES.includes(f.type)) return setError("Use a JPEG, PNG or WebP photo.");
-    if (f.size > MAX_PICK) return setError("Photo too large (max 25 MB).");
+    if (!TYPES.includes(f.type)) return setError("Usa una foto JPEG, PNG o WebP.");
+    if (f.size > MAX_PICK) return setError("La foto es muy grande (máx. 25 MB).");
     if (before) URL.revokeObjectURL(before);
-    setFile(f); setBefore(URL.createObjectURL(f));
-    run(f, styleId);
+    setFile(f); setBefore(URL.createObjectURL(f)); setAfter(undefined); setError(undefined);
   }
 
   function choose(id: string) {
     setStyleId(id);
     window.scrollTo({ top: 0, behavior: "smooth" });
-    if (file) run(file, id);
+  }
+
+  async function login() {
+    const { error } = await signInWithGoogle();
+    if (error) setError(error.message);
+  }
+
+  async function logout() {
+    await auth().signOut();
+    setAfter(undefined); setCredits(undefined);
   }
 
   return (
@@ -78,41 +115,69 @@ export default function Home() {
 
       <main id="top">
         <section className="hero">
-          <p className="eyebrow">Custom pet portraits · AI preview</p>
-          <h1>Your pet, made <em>timeless.</em></h1>
-          <p className="sub">Free preview in seconds. No signup required.</p>
+          <p className="eyebrow">Retratos personalizados de mascotas · Vista previa con IA</p>
+          <h1>Tu mascota, hecha <em>atemporal.</em></h1>
+          <p className="sub">3 generaciones gratis. Elige tu estilo, genera y pide tu cuadro por WhatsApp.</p>
 
-          <div
-            className={`drop ${drag ? "drag" : ""}`}
-            onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
-            onDragLeave={() => setDrag(false)}
-            onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
-          >
-            {before ? (
-              <div className="ba">
-                <figure><img src={before} alt="Your pet" /><figcaption>Before</figcaption></figure>
-                <span>→</span>
-                <figure className={busy ? "loading" : ""}>
-                  {after ? <img src={after} alt={`${style.name} portrait`} /> : <div className="ph">{busy ? "Painting…" : ""}</div>}
-                  <figcaption>After</figcaption>
-                </figure>
+          {session === null && (
+            <div className="drop">
+              <strong>Entra para generar tu retrato</strong>
+              <small>Así cuidamos tus 3 generaciones gratis</small>
+              <div className="row">
+                <button className="btn" onClick={login}>Entrar con Google</button>
               </div>
-            ) : (
-              <>
-                <span className="up"><Upload /></span>
-                <strong>Drop your pet's photo here</strong>
-                <small>A clear, well-lit photo works best</small>
-              </>
-            )}
-            {error && <p className="err" role="alert">{error}</p>}
-            <div className="row">
-              <button className="btn" disabled={busy} onClick={() => input.current?.click()}>
-                <Upload /> {before ? "Change photo" : "Choose Photo"}
-              </button>
-              {after && <a className="btn ghost" href={after} target="_blank" rel="noreferrer" download>Open full size</a>}
+              {error && <p className="err" role="alert">{error}</p>}
             </div>
-            <input ref={input} type="file" accept={TYPES.join(",")} hidden onChange={(e) => pick(e.target.files?.[0])} />
-          </div>
+          )}
+
+          {session && (
+            <>
+              <p className="credits">
+                <span className="dots" aria-hidden>
+                  {Array.from({ length: credits?.total ?? 3 }, (_, i) => <i key={i} className={i < (credits?.left ?? 0) ? "on" : ""} />)}
+                </span>
+                {credits ? `${credits.left} de ${credits.total} generaciones` : "Cargando…"}
+                {credits?.resetAt && ` · vuelve una el ${when(credits.resetAt)}`}
+                <span className="who">{session.user.email} · <button className="linkbtn" onClick={logout}>Salir</button></span>
+              </p>
+
+              <div
+                className={`drop ${drag ? "drag" : ""}`}
+                onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
+                onDragLeave={() => setDrag(false)}
+                onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
+              >
+                {before ? (
+                  <div className="ba">
+                    <figure><img src={before} alt="Tu mascota" /><figcaption>Antes</figcaption></figure>
+                    <span>→</span>
+                    <figure className={busy ? "loading" : ""}>
+                      {after ? <Protected src={after.url} alt={`Retrato ${after.style}`} /> : <div className="ph">{busy ? "Pintando…" : "Tu retrato"}</div>}
+                      <figcaption>Después</figcaption>
+                    </figure>
+                  </div>
+                ) : (
+                  <>
+                    <span className="up"><Upload /></span>
+                    <strong>Suelta aquí la foto de tu mascota</strong>
+                    <small>Una foto clara y con buena luz funciona mejor</small>
+                  </>
+                )}
+                {error && <p className="err" role="alert">{error}</p>}
+                <div className="row">
+                  <button className={`btn ${before ? "ghost" : ""}`} disabled={busy} onClick={() => input.current?.click()}>
+                    <Upload /> {before ? "Cambiar foto" : "Elegir foto"}
+                  </button>
+                  {before && (
+                    <button className="btn" disabled={busy || !credits?.left} onClick={generate}>
+                      {busy ? "Generando…" : `Generar (usa 1 de ${credits?.left ?? "…"})`}
+                    </button>
+                  )}
+                </div>
+                <input ref={input} type="file" accept={TYPES.join(",")} hidden onChange={(e) => pick(e.target.files?.[0])} />
+              </div>
+            </>
+          )}
 
           <p className="fine">
             Al subir tu foto aceptas los <Link href="/terminos">Términos</Link> y la <Link href="/privacidad">Política de privacidad</Link>.
@@ -120,28 +185,30 @@ export default function Home() {
           </p>
 
           <p className="now">
-            <Palette /> Currently rendering: <b>{style.name}</b>
-            <a href="#styles">Browse all styles →</a>
+            <Palette /> Estilo elegido: <b>{style.name}</b>
+            <a href="#styles">Ver todos los estilos →</a>
           </p>
+
+          {after && <OrderPanel url={after.url} style={after.style} />}
 
           {!before && (
             <div className="pair">
-              <figure><img src="/examples/pug.jpg" alt="Pug photo" /><figcaption>Before</figcaption></figure>
+              <figure><img src="/examples/pug.jpg" alt="Foto de un pug" /><figcaption>Antes</figcaption></figure>
               <span>→</span>
-              <figure><img src="/styles/royal.jpg" alt="Pug as a royal portrait" /><figcaption>After</figcaption></figure>
+              <figure><img src="/styles/royal.jpg" alt="Pug como retrato real" /><figcaption>Después</figcaption></figure>
             </div>
           )}
         </section>
 
         <section id="styles" className="gallery">
-          <h2>The Style Gallery</h2>
-          <p className="sub">Every style — preview any with your pet, free in seconds</p>
+          <h2>Galería de estilos</h2>
+          <p className="sub">Elige un estilo y luego dale a Generar con la foto de tu mascota</p>
           <div className="grid">
             {STYLES.map((s) => (
               <button key={s.id} className={`card ${s.id === styleId ? "on" : ""}`} onClick={() => choose(s.id)}>
                 <span className="frame">
-                  <img src={`/styles/${s.id}.jpg`} alt={`${s.name} example`} loading="lazy" />
-                  <i>Try this style</i>
+                  <img src={`/styles/${s.id}.jpg`} alt={`Ejemplo ${s.name}`} loading="lazy" />
+                  <i>Elegir este estilo</i>
                 </span>
                 <b>{s.name}</b>
                 <small>{s.tagline}</small>

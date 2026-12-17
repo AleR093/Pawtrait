@@ -23,7 +23,8 @@ export default function Privacidad() {
       <h2>2. Qué datos tratamos</h2>
       <ul>
         <li><b>Fotos que subes</b> y <b>retratos generados.</b></li>
-        <li><b>Datos de contacto y pedido</b>, solo si haces un pedido o nos escribes: nombre, correo, teléfono, dirección de entrega, estado del pedido.</li>
+        <li><b>Tu cuenta:</b> al entrar con Google guardamos tu correo y un identificador de usuario, para contar tus generaciones. La sesión se guarda en tu navegador.</li>
+        <li><b>Datos de contacto y pedido</b>, solo si haces un pedido o nos escribes (por ejemplo por WhatsApp): nombre, teléfono, dirección de entrega, estado del pedido.</li>
         <li><b>Datos técnicos:</b> tu dirección IP y datos del navegador, para seguridad y para limitar abusos.</li>
         <li>
           <b>Historial de generaciones:</b> cada vez que generas un retrato guardamos el estilo elegido, la fecha, si salió bien o falló,

@@ -10,13 +10,13 @@ const head = Outfit({ subsets: ["latin"], variable: "--head" });
 const THEME_INIT = `try{document.documentElement.dataset.theme=localStorage.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch(e){}`;
 
 export const metadata: Metadata = {
-  title: "Pawtrait — Turn your pet into art",
-  description: "Free AI pet portrait preview in seconds. No signup required.",
+  title: "Pawtrait — Convierte a tu mascota en arte",
+  description: "Vista previa gratis de retratos de mascotas con IA. Pide tu cuadro por WhatsApp.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${body.variable} ${head.variable}`} suppressHydrationWarning>
+    <html lang="es" className={`${body.variable} ${head.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT }} />
       </head>
