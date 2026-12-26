@@ -1,11 +1,13 @@
 "use client";
 import { useState } from "react";
-import { orderLink, SIZES } from "@/lib/order";
+import { orderLink, SHIPPING, SIZES } from "@/lib/order";
 import Protected from "./Protected";
 
 export default function OrderPanel({ url, style }: { url: string; style: string }) {
   const [id, setId] = useState("12x16");
+  const [shipId, setShipId] = useState(SHIPPING[0].id);
   const size = SIZES.find((s) => s.id === id)!;
+  const ship = SHIPPING.find((s) => s.id === shipId)!;
   const widest = Math.max(...SIZES.map((s) => s.w));
 
   return (
@@ -30,10 +32,20 @@ export default function OrderPanel({ url, style }: { url: string; style: string 
         ))}
       </div>
 
-      <a className="btn" href={orderLink(size, style, url)} target="_blank" rel="noreferrer">
-        Pedir por WhatsApp · ${size.price}
+      <div className="sizes ship" role="radiogroup" aria-label="Zona de envío">
+        {SHIPPING.map((s) => (
+          <button key={s.id} role="radio" aria-checked={s.id === shipId} className={s.id === shipId ? "on" : ""} onClick={() => setShipId(s.id)}>
+            <b>{s.label}</b>
+            <small>Envío</small>
+            <span>${s.price}</span>
+          </button>
+        ))}
+      </div>
+
+      <a className="btn" href={orderLink(size, ship, style, url)} target="_blank" rel="noreferrer">
+        Pedir por WhatsApp · ${size.price + ship.price}
       </a>
-      <p className="fine">Se abre WhatsApp con tu pedido listo. Pago y entrega los coordinamos por ahí. La marca de agua no sale en el cuadro.</p>
+      <p className="fine">Total con envío. Se abre WhatsApp con tu pedido listo y ahí coordinamos el pago y la entrega. La marca de agua no sale en el cuadro.</p>
     </section>
   );
 }

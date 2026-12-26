@@ -14,6 +14,7 @@ const FAQ = [
   ["¿Qué foto funciona mejor?", "Una foto clara y con buena luz donde se vea la cara de tu mascota."],
   ["¿Cuánto tarda?", "Normalmente 10–30 segundos por generación."],
   ["¿Cómo pido mi cuadro?", "Cuando te guste el resultado, elige un tamaño y se abre WhatsApp con tu pedido listo. El pago y la entrega los coordinamos por ahí."],
+  ["¿Cuánto cuesta el envío?", "Gran San Salvador $3 y resto del país $5, se suma al precio del cuadro. El tiempo de entrega lo confirmamos por WhatsApp."],
   ["¿La marca de agua sale en el cuadro?", "No. Solo aparece en la vista previa."],
 ];
 

@@ -11,14 +11,24 @@ export const SIZES = [
 ];
 export type Size = (typeof SIZES)[number];
 
+// Estimates, not quotes: Correos de El Salvador charges $2.50 up to 3 kg nationwide (Nov 2025) and every canvas here weighs less,
+// but a door-to-door courier costs more. Confirm with your carrier and adjust.
+export const SHIPPING = [
+  { id: "ssa", label: "Gran San Salvador", price: 3 },
+  { id: "interior", label: "Resto del país", price: 5 },
+];
+export type Shipping = (typeof SHIPPING)[number];
+
 // wa.me can only prefill text, not attach a file, so the portrait goes as a link.
 // shortcut: that link is the clean image on fal's CDN, so anyone who reads the message can open it. Send an order code instead if that matters.
-export const orderLink = (s: Size, style: string, image: string) =>
+export const orderLink = (s: Size, ship: Shipping, style: string, image: string) =>
   `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(
     `¡Hola! Quiero pedir mi cuadro de Pawtrait.\n\n` +
       `• Estilo: ${style}\n` +
       `• Tamaño: ${s.w}×${s.h} in (${s.cm}), lienzo\n` +
-      `• Precio: $${s.price}\n` +
+      `• Cuadro: $${s.price}\n` +
+      `• Envío: ${ship.label} ($${ship.price})\n` +
+      `• Total: $${s.price + ship.price}\n` +
       `• Imagen: ${image}\n\n` +
-      `¿Cómo coordinamos el pago y la entrega?`,
+      `¿Cómo coordinamos el pago?`,
   )}`;
